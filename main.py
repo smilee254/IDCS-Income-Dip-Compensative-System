@@ -21,7 +21,7 @@ from auth import (
     RegisterRequest, LoginRequest, TokenResponse,
     OTPRequest, OTPVerifyRequest,
     register_user, login_user, dispatch_otp, verify_otp_code,
-    get_current_user, get_current_admin, get_db
+    get_current_user, get_current_admin, get_db, hash_password
 )
 from database import (
     init_db, SessionLocal,
@@ -258,6 +258,26 @@ async def lifespan(application: FastAPI):
 
 
 init_db()
+
+# Provision the built-in demo account for new deployments and serverless databases.
+db_seed = SessionLocal()
+try:
+    demo_user = db_seed.query(User).filter(User.email == "amina@idcs.ke").first()
+    if demo_user is None:
+        db_seed.add(User(
+            name="Amina Wanjiku",
+            email="amina@idcs.ke",
+            phone="0712345678",
+            password_hash=hash_password("1234"),
+            employment_type="Merchant Enterprise",
+            sector="Retail Commerce",
+            county="Nairobi",
+            src_cap=50000.0,
+        ))
+        db_seed.commit()
+finally:
+    db_seed.close()
+
 engine = IDCS_Engine()
 
 # ─── App Setup ────────────────────────────────────────────────────────────────
